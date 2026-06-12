@@ -1,0 +1,988 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Nota di deposito documenti</title>
+<style>
+  :root{
+    --paper:#F7F4EC;
+    --paper-card:#FFFFFF;
+    --ink:#2B2A28;
+    --ink-soft:#5C5A54;
+    --navy:#1F2D3D;
+    --maroon:#7A2A2A;
+    --maroon-soft:#A6463F;
+    --gold:#B08D57;
+    --line:#DCD6C8;
+    --line-strong:#C7BFAE;
+    --serif: Georgia, 'Iowan Old Style', 'Times New Roman', serif;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif;
+  }
+
+  *{ box-sizing: border-box; }
+
+  body{
+    margin:0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .app{
+    display:grid;
+    grid-template-columns: 420px 1fr;
+    min-height:100vh;
+  }
+
+  /* ===================== SIDEBAR ===================== */
+  .sidebar{
+    background: var(--navy);
+    color: #EDE8DC;
+    padding: 28px 28px 60px;
+    overflow-y: auto;
+  }
+  .sidebar h1{
+    font-family: var(--serif);
+    font-size: 22px;
+    font-weight: 700;
+    margin: 0 0 4px;
+    letter-spacing: .3px;
+  }
+  .sidebar .subtitle{
+    font-size: 12.5px;
+    color: #B7BFCB;
+    margin: 0 0 28px;
+    line-height: 1.5;
+  }
+
+  .section-label{
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1.5px;
+    color: var(--gold);
+    margin: 28px 0 12px;
+    font-weight: 700;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .section-label::after{
+    content:"";
+    flex:1;
+    height:1px;
+    background: rgba(176,141,87,.35);
+  }
+  .section-label:first-of-type{ margin-top:0; }
+
+  label{
+    display:block;
+    font-size: 12px;
+    color:#C7CDD8;
+    margin-bottom:5px;
+    margin-top:12px;
+  }
+  input[type=text], input[type=date], textarea, select{
+    width:100%;
+    background: rgba(255,255,255,.06);
+    border:1px solid rgba(255,255,255,.16);
+    color:#F4F1E8;
+    border-radius:4px;
+    padding:8px 10px;
+    font-size:13.5px;
+    font-family: var(--sans);
+    outline:none;
+    transition: border-color .15s, background .15s;
+  }
+  input[type=text]:focus, input[type=date]:focus, textarea:focus, select:focus{
+    border-color: var(--gold);
+    background: rgba(255,255,255,.1);
+  }
+  input::placeholder, textarea::placeholder{ color:#7E8696; }
+  textarea{ resize: vertical; min-height:54px; line-height:1.45; }
+
+  .row2{ display:grid; grid-template-columns:1fr 1fr; gap:12px; }
+
+  /* folder picker */
+  .folder-picker{
+    margin-top:6px;
+    border:1.5px dashed rgba(176,141,87,.5);
+    border-radius:6px;
+    padding:16px;
+    text-align:center;
+    cursor:pointer;
+    transition: background .15s, border-color .15s;
+  }
+  .folder-picker:hover{ background: rgba(255,255,255,.04); border-color: var(--gold); }
+  .folder-picker .ic{ font-size:22px; margin-bottom:6px; color: var(--gold); }
+  .folder-picker .main{ font-size:13px; font-weight:600; color:#F4F1E8; }
+  .folder-picker .hint{ font-size:11px; color:#9AA3B2; margin-top:3px; }
+  #folderInput{ display:none; }
+
+  .folder-name{
+    margin-top:10px;
+    font-size:12.5px;
+    color:#D8CDB4;
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:6px;
+    word-break: break-all;
+  }
+  .folder-name .label{
+    flex:1;
+    display:flex;
+    align-items:center;
+    gap:6px;
+  }
+
+  /* file list */
+  .file-list{ margin-top:10px; display:flex; flex-direction:column; gap:8px; }
+  .file-row{
+    background: rgba(255,255,255,.05);
+    border:1px solid rgba(255,255,255,.1);
+    border-radius:5px;
+    padding:8px 10px;
+    display:grid;
+    grid-template-columns: 26px 1fr auto;
+    align-items:center;
+    gap:8px;
+  }
+  .file-row .num{
+    font-family: var(--serif);
+    font-weight:700;
+    color: var(--gold);
+    font-size:13px;
+    text-align:center;
+  }
+  .file-row .fields{ display:flex; flex-direction:column; gap:4px; }
+  .file-row .orig{
+    font-size:10.5px;
+    color:#8C95A4;
+    word-break: break-all;
+  }
+  .file-row input[type=text]{
+    padding:5px 8px;
+    font-size:12.5px;
+  }
+  .file-row .actions{
+    display:flex;
+    flex-direction:column;
+    gap:3px;
+  }
+  .icon-btn{
+    background:transparent;
+    border:1px solid rgba(255,255,255,.16);
+    color:#C7CDD8;
+    border-radius:4px;
+    width:24px; height:22px;
+    font-size:12px;
+    cursor:pointer;
+    line-height:1;
+    display:flex; align-items:center; justify-content:center;
+    transition: background .15s, color .15s;
+  }
+  .icon-btn:hover{ background: rgba(255,255,255,.12); color:#fff; }
+  .icon-btn.danger:hover{ background: rgba(166,70,63,.35); color:#FFD8D4; }
+
+  .empty-files{
+    margin-top:10px;
+    font-size:12.5px;
+    color:#8C95A4;
+    font-style:italic;
+  }
+
+  .btn-row{ display:flex; gap:10px; margin-top:14px; }
+  .btn{
+    flex:1;
+    background: transparent;
+    border:1px solid rgba(255,255,255,.2);
+    color:#EDE8DC;
+    border-radius:4px;
+    padding:9px 12px;
+    font-size:12.5px;
+    font-weight:600;
+    cursor:pointer;
+    transition: background .15s, border-color .15s;
+    font-family: var(--sans);
+  }
+  .btn:hover{ background: rgba(255,255,255,.08); border-color: var(--gold); }
+  .btn.primary{
+    background: var(--maroon);
+    border-color: var(--maroon);
+    color:#fff;
+  }
+  .btn.primary:hover{ background: var(--maroon-soft); border-color: var(--maroon-soft); }
+
+  .row-flex{ display:flex; gap:8px; align-items:flex-end; }
+  .row-flex > select{ flex:0 0 130px; }
+  .row-flex > input{ flex:1; }
+
+  /* toggle switch */
+  .toggle-row{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    gap:12px;
+    margin-top:12px;
+  }
+  .toggle-row .toggle-label{
+    font-size:13px;
+    color:#EDE8DC;
+    font-weight:600;
+    margin:0;
+  }
+  .switch{
+    position:relative;
+    width:40px;
+    height:22px;
+    flex-shrink:0;
+  }
+  .switch input{
+    opacity:0;
+    width:0;
+    height:0;
+    position:absolute;
+  }
+  .switch .slider{
+    position:absolute;
+    inset:0;
+    background: rgba(255,255,255,.18);
+    border-radius:22px;
+    cursor:pointer;
+    transition: background .15s;
+  }
+  .switch .slider::before{
+    content:"";
+    position:absolute;
+    width:16px; height:16px;
+    left:3px; top:3px;
+    background:#EDE8DC;
+    border-radius:50%;
+    transition: transform .15s;
+  }
+  .switch input:checked + .slider{ background: var(--maroon); }
+  .switch input:checked + .slider::before{ transform: translateX(18px); }
+
+  #attestazioneText{
+    margin-top:8px;
+    min-height: 110px;
+  }
+
+  /* ===================== PREVIEW ===================== */
+  .preview-wrap{
+    padding: 48px 56px;
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+  }
+  .preview-toolbar{
+    width: 100%;
+    max-width: 760px;
+    display:flex;
+    flex-direction:column;
+    align-items:flex-end;
+    gap:6px;
+    margin-bottom: 16px;
+  }
+  .preview-toolbar .hint{
+    font-size:11.5px;
+    color: var(--ink-soft);
+    text-align:right;
+    max-width: 320px;
+    line-height:1.4;
+  }
+  .print-btn{
+    background: var(--maroon);
+    color:#fff;
+    border:none;
+    border-radius:4px;
+    padding:10px 20px;
+    font-size:13px;
+    font-weight:700;
+    letter-spacing:.4px;
+    cursor:pointer;
+    font-family: var(--sans);
+    box-shadow: 0 2px 6px rgba(122,42,42,.25);
+  }
+  .print-btn:hover{ background: var(--maroon-soft); }
+
+  .page{
+    background: var(--paper-card);
+    width: 100%;
+    max-width: 760px;
+    min-height: 1040px;
+    padding: 64px 60px 80px 70px;
+    box-shadow: 0 4px 24px rgba(0,0,0,.08), 0 1px 3px rgba(0,0,0,.05);
+    position:relative;
+    font-family: var(--serif);
+    color: var(--ink);
+    line-height:1.55;
+  }
+  /* legal-pad style margin rule */
+  .page::before{
+    content:"";
+    position:absolute;
+    top:0; bottom:0; left:42px;
+    width:1.5px;
+    background: var(--maroon-soft);
+    opacity:.35;
+  }
+
+  .page .court{
+    text-align:center;
+    font-size:15px;
+    font-weight:700;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    margin:0;
+  }
+  .page .sezione{
+    text-align:center;
+    font-size:12.5px;
+    letter-spacing:1px;
+    text-transform:uppercase;
+    color: var(--ink-soft);
+    margin: 4px 0 0;
+  }
+  .page .rg{
+    text-align:center;
+    font-size:12.5px;
+    margin: 14px 0 0;
+    color: var(--ink-soft);
+  }
+  .page hr.divider{
+    border:none;
+    border-top:1px solid var(--line-strong);
+    margin: 18px 0;
+  }
+  .page .parti{
+    text-align:center;
+    font-size:13px;
+    margin: 0 0 24px;
+  }
+  .page .parti .vs{
+    display:block;
+    font-style:italic;
+    color: var(--ink-soft);
+    font-size:11.5px;
+    margin: 4px 0;
+    letter-spacing: 2px;
+  }
+  .page .title{
+    text-align:center;
+    font-size:18px;
+    font-weight:700;
+    letter-spacing: 2px;
+    text-transform:uppercase;
+    margin: 28px 0 26px;
+  }
+  .page .intro{
+    font-size:13.5px;
+    margin: 0 0 18px;
+    text-align:justify;
+  }
+  .page .doc-list{
+    list-style:none;
+    margin:0 0 30px;
+    padding:0;
+    counter-reset: doc;
+  }
+  .page .doc-list li{
+    counter-increment: doc;
+    font-size:13.5px;
+    padding: 7px 0 7px 38px;
+    position:relative;
+    border-bottom: 1px dotted var(--line);
+  }
+  .page .doc-list li:last-child{ border-bottom:none; }
+  .page .doc-list li::before{
+    content: counter(doc) ".";
+    position:absolute;
+    left:0;
+    font-weight:700;
+    color: var(--maroon-soft);
+    width:30px;
+    text-align:right;
+    padding-right:8px;
+  }
+  .page .doc-list.empty li::before{ content:""; }
+  .page .doc-list .placeholder{
+    color: var(--ink-soft);
+    font-style:italic;
+    font-size:13px;
+    padding-left:0;
+    border-bottom:none;
+  }
+  .page .doc-list .placeholder::before{ content:""; }
+
+  .page .attestazione{
+    font-size:13px;
+    text-align:justify;
+    background: #FBF9F2;
+    border-left: 2px solid var(--maroon-soft);
+    padding: 12px 16px;
+    margin: 0 0 26px;
+    color: var(--ink-soft);
+  }
+  .page .attestazione .lbl{
+    display:block;
+    font-family: var(--sans);
+    font-size:10.5px;
+    font-weight:700;
+    letter-spacing:1.5px;
+    text-transform:uppercase;
+    color: var(--maroon-soft);
+    margin-bottom:6px;
+  }
+
+  .page .luogo-data{
+    font-size:13.5px;
+    margin: 36px 0 0;
+  }
+  .page .firme{
+    margin-top: 40px;
+    display:flex;
+    flex-direction:column;
+    gap: 26px;
+    align-items:flex-end;
+  }
+  .page .firme .firma{
+    font-size:13.5px;
+    font-style:italic;
+    text-align:right;
+    min-width: 220px;
+  }
+
+  .page .stamp{
+    position:absolute;
+    top:54px;
+    right:48px;
+    width:118px;
+    height:118px;
+    transform: rotate(-10deg);
+    opacity:.55;
+    color: var(--maroon-soft);
+  }
+  .page .stamp svg{ display:block; width:100%; height:100%; }
+  .page .stamp circle{ fill:none; stroke: var(--maroon-soft); }
+  .page .stamp text{
+    fill: var(--maroon-soft);
+    font-family: var(--sans);
+    font-weight:700;
+  }
+
+  /* ===================== PRINT ===================== */
+  @page{
+    margin: 18mm 15mm 18mm 15mm;
+    @bottom-center{
+      content: "Pagina " counter(page) " di " counter(pages);
+      font-family: Helvetica, Arial, sans-serif;
+      font-size: 9px;
+      color: #5C5A54;
+    }
+    @bottom-left{ content: ""; }
+    @bottom-right{ content: ""; }
+    @top-left{ content: ""; }
+    @top-center{ content: ""; }
+    @top-right{ content: ""; }
+  }
+  @media print{
+    .sidebar, .preview-toolbar{ display:none; }
+    .preview-wrap{ padding:0; }
+    .page{
+      box-shadow:none;
+      max-width:none;
+      width:100%;
+      min-height:auto;
+      margin:0;
+    }
+    body{ background:#fff; }
+    .app{ grid-template-columns: 1fr; }
+  }
+
+  @media (max-width: 900px){
+    .app{ grid-template-columns: 1fr; }
+    .sidebar{ max-height:none; }
+    .page{ padding: 40px 28px 60px 36px; }
+    .page::before{ left:18px; }
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ===================== SIDEBAR ===================== -->
+  <div class="sidebar">
+    <h1>Nota di deposito</h1>
+    <p class="subtitle">Seleziona la cartella con i documenti, completa l&rsquo;intestazione e genera la nota pronta per la stampa o il deposito telematico.</p>
+
+    <div class="section-label">Intestazione</div>
+    <label for="tribunale">Tribunale / Ufficio</label>
+    <input type="text" id="tribunale" list="tribunaleOptions" autocomplete="off" />
+    <datalist id="tribunaleOptions"></datalist>
+
+    <label for="sezione">Sezione</label>
+    <input type="text" id="sezione" list="sezioneOptions" autocomplete="off" />
+    <datalist id="sezioneOptions"></datalist>
+
+    <div class="row2">
+      <div>
+        <label for="rgNum">R.G. n.</label>
+        <div class="row-flex" style="align-items:center;">
+          <input type="text" id="rgNum" inputmode="numeric" style="flex:1;" />
+          <span style="color:#9AA3B2; font-size:14px;">/</span>
+          <input type="text" id="rgAnno" inputmode="numeric" placeholder="anno" maxlength="4" style="flex:1;" />
+        </div>
+      </div>
+      <div>
+        <label for="giudice">Giudice</label>
+        <input type="text" id="giudice" />
+      </div>
+    </div>
+
+    <label for="provvedimento">Provvedimento del Giudice</label>
+    <input type="text" id="provvedimento" placeholder="Estremi del provvedimento, se presente" />
+
+    <label for="ricorrente">Ricorrente / Attore</label>
+    <div class="row-flex">
+      <input type="text" id="ricorrente" />
+      <select id="ricorrenteQualifica">
+        <option value="del Sig.">Sig.</option>
+        <option value="della Sig.ra">Sig.ra</option>
+        <option value="della">Societ&agrave;/Ente</option>
+      </select>
+    </div>
+
+    <label for="avvocatoRicorrente">Avvocato del ricorrente</label>
+    <input type="text" id="avvocatoRicorrente" />
+
+    <label for="resistente">Resistente / Convenuto</label>
+    <input type="text" id="resistente" />
+
+    <label for="avvocatoResistente">Avvocato del resistente</label>
+    <input type="text" id="avvocatoResistente" placeholder="Nome e cognome, opzionale" />
+
+    <div class="section-label">Timbro</div>
+    <div class="toggle-row">
+      <p class="toggle-label">Includi timbro</p>
+      <label class="switch">
+        <input type="checkbox" id="timbroToggle" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+
+    <div class="section-label">Attestazione di conformità</div>
+    <div class="toggle-row">
+      <p class="toggle-label">Includi attestazione</p>
+      <label class="switch">
+        <input type="checkbox" id="attestazioneToggle" checked />
+        <span class="slider"></span>
+      </label>
+    </div>
+    <textarea id="attestazioneText">Il sottoscritto procuratore, ai sensi e per gli effetti dell'art. 16-undecies del D.L. 18 ottobre 2012, n. 179, convertito con L. 17 dicembre 2012, n. 221, e successive modifiche e integrazioni, attesta che i documenti allegati al presente atto e indicati nel suesteso elenco, estratti dal fascicolo informatico, sono conformi ai corrispondenti documenti originali ivi contenuti.</textarea>
+
+    <div class="section-label">Luogo e data</div>
+    <div class="row2">
+      <div>
+        <label for="luogo">Luogo</label>
+        <input type="text" id="luogo" value="Palermo" />
+      </div>
+      <div>
+        <label for="data">Data</label>
+        <input type="date" id="data" />
+      </div>
+    </div>
+
+    <div class="section-label">Cartella documenti</div>
+    <div class="folder-picker" id="folderPicker">
+      <div class="ic">&#128193;</div>
+      <div class="main">Seleziona una cartella</div>
+      <div class="hint">I file verranno elencati automaticamente</div>
+    </div>
+    <input type="file" id="folderInput" webkitdirectory directory multiple />
+    <div class="folder-name" id="folderName" style="display:none;">
+      <span class="label" id="folderNameLabel"></span>
+      <button class="icon-btn danger" id="clearFolderBtn" title="Svuota elenco">&times;</button>
+    </div>
+
+    <div class="file-list" id="fileList"></div>
+    <div class="empty-files" id="emptyFiles">Nessun documento ancora elencato.</div>
+
+    <div class="btn-row">
+      <button class="btn" id="addRowBtn">+ Riga manuale</button>
+      <button class="btn" id="sortBtn">Ordina A-Z</button>
+    </div>
+  </div>
+
+  <!-- ===================== PREVIEW ===================== -->
+  <div class="preview-wrap">
+    <div class="preview-toolbar">
+      <button class="print-btn" id="printBtn">Stampa / Salva PDF</button>
+      <p class="hint">Nella finestra di stampa disattiva &laquo;Intestazioni e piè di pagina&raquo;: il numero di pagina &egrave; gi&agrave; incluso nel documento.</p>
+    </div>
+    <div class="page" id="page">
+      <div class="stamp" id="pStamp"></div>
+      <p class="court" id="pCourt">Tribunale di Palermo</p>
+      <p class="sezione" id="pSezione">Sezione Lavoro e Previdenza</p>
+      <p class="rg" id="pRg"></p>
+      <hr class="divider" />
+      <p class="parti" id="pParti"></p>
+      <div class="title">Nota di deposito documenti</div>
+      <p class="intro" id="pIntro"></p>
+      <ul class="doc-list" id="pDocList"></ul>
+      <div class="attestazione" id="pAttestazione"></div>
+      <p class="luogo-data" id="pLuogoData"></p>
+      <div class="firme" id="pFirme"></div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+let files = []; // {name, desc, included}
+
+const STORAGE_KEYS = { tribunale: 'notaDeposito_tribunali', sezione: 'notaDeposito_sezioni' };
+
+function loadOptions(key, datalistId){
+  let arr = [];
+  try { arr = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e){ arr = []; }
+  const dl = document.getElementById(datalistId);
+  dl.innerHTML = arr.map(v => '<option value="' + escapeHtml(v) + '"></option>').join('');
+  return arr;
+}
+
+function saveOption(key, datalistId, value){
+  value = (value || '').trim();
+  if(!value) return;
+  let arr = [];
+  try { arr = JSON.parse(localStorage.getItem(key) || '[]'); } catch(e){ arr = []; }
+  if(!arr.includes(value)){
+    arr.push(value);
+    try { localStorage.setItem(key, JSON.stringify(arr)); } catch(e){}
+    loadOptions(key, datalistId);
+  }
+}
+
+function naturalCompare(a, b){
+  return a.localeCompare(b, 'it', { numeric: true, sensitivity: 'base' });
+}
+
+function cleanDescription(filename){
+  let name = filename.replace(/\.[^/.]+$/, ""); // strip extension
+  // ALL__N_descrizione  ->  Allegato n. N - descrizione
+  let m = name.match(/^ALL[_\s]*0*(\d+)[_\s]+(.+)$/i);
+  if(m){
+    let rest = m[2].replace(/_compressed$/i, "");
+    rest = rest.replace(/[_\s]+/g, " ").trim();
+    rest = rest.charAt(0).toUpperCase() + rest.slice(1).toLowerCase();
+    return "Allegato n. " + m[1] + " - " + rest;
+  }
+  name = name.replace(/_compressed$/i, "");
+  name = name.replace(/[_\s]+/g, " ").trim();
+  // title case-ish: capitalize first letter of each word if all caps, else just first letter
+  if(name === name.toUpperCase()){
+    name = name.split(" ").map(w => w.charAt(0).toUpperCase() + w.slice(1).toLowerCase()).join(" ");
+  } else {
+    name = name.charAt(0).toUpperCase() + name.slice(1);
+  }
+  return name;
+}
+
+function init(){
+  document.getElementById('data').valueAsDate = new Date();
+
+  loadOptions(STORAGE_KEYS.tribunale, 'tribunaleOptions');
+  loadOptions(STORAGE_KEYS.sezione, 'sezioneOptions');
+
+  document.getElementById('tribunale').addEventListener('change', (e) => {
+    saveOption(STORAGE_KEYS.tribunale, 'tribunaleOptions', e.target.value);
+  });
+  document.getElementById('sezione').addEventListener('change', (e) => {
+    saveOption(STORAGE_KEYS.sezione, 'sezioneOptions', e.target.value);
+  });
+
+  document.getElementById('folderPicker').addEventListener('click', () => {
+    document.getElementById('folderInput').click();
+  });
+
+  document.getElementById('folderInput').addEventListener('change', (e) => {
+    const fl = Array.from(e.target.files);
+    if(fl.length === 0) return;
+    const folder = fl[0].webkitRelativePath.split('/')[0];
+    document.getElementById('folderName').style.display = 'flex';
+    document.getElementById('folderNameLabel').innerHTML = '&#128194; ' + folder + ' &mdash; ' + fl.length + ' file';
+
+    const sorted = fl.map(f => f.name).sort(naturalCompare);
+    files = sorted.map(name => ({ name, desc: cleanDescription(name), included: true }));
+    renderFiles();
+    renderPreview();
+  });
+
+  document.getElementById('clearFolderBtn').addEventListener('click', () => {
+    files = [];
+    document.getElementById('folderName').style.display = 'none';
+    document.getElementById('folderNameLabel').innerHTML = '';
+    document.getElementById('folderInput').value = '';
+    renderFiles();
+    renderPreview();
+  });
+
+  document.getElementById('addRowBtn').addEventListener('click', () => {
+    files.push({ name: '', desc: 'Nuovo documento', included: true });
+    renderFiles();
+    renderPreview();
+  });
+
+  document.getElementById('sortBtn').addEventListener('click', () => {
+    files.sort((a,b) => naturalCompare(a.desc, b.desc));
+    renderFiles();
+    renderPreview();
+  });
+
+  document.getElementById('printBtn').addEventListener('click', () => window.print());
+
+  // live preview bindings
+  ['tribunale','sezione','rgNum','rgAnno','giudice','provvedimento','ricorrente','resistente',
+   'avvocatoRicorrente','avvocatoResistente','luogo','data','attestazioneText']
+    .forEach(id => document.getElementById(id).addEventListener('input', renderPreview));
+  document.getElementById('ricorrenteQualifica').addEventListener('change', renderPreview);
+  document.getElementById('attestazioneToggle').addEventListener('change', renderPreview);
+  document.getElementById('timbroToggle').addEventListener('change', renderPreview);
+
+  renderFiles();
+  renderPreview();
+}
+
+function escapeHtml(s){
+  const d = document.createElement('div');
+  d.textContent = s;
+  return d.innerHTML;
+}
+
+function renderFiles(){
+  const c = document.getElementById('fileList');
+  const empty = document.getElementById('emptyFiles');
+  c.innerHTML = '';
+  empty.style.display = files.length ? 'none' : 'block';
+
+  files.forEach((f, i) => {
+    const row = document.createElement('div');
+    row.className = 'file-row';
+
+    const num = document.createElement('div');
+    num.className = 'num';
+    num.textContent = i + 1;
+
+    const fields = document.createElement('div');
+    fields.className = 'fields';
+
+    const descInput = document.createElement('input');
+    descInput.type = 'text';
+    descInput.value = f.desc;
+    descInput.placeholder = 'Descrizione documento';
+    descInput.addEventListener('input', (e) => { f.desc = e.target.value; renderPreview(); });
+    fields.appendChild(descInput);
+
+    if(f.name){
+      const orig = document.createElement('div');
+      orig.className = 'orig';
+      orig.textContent = f.name;
+      fields.appendChild(orig);
+    }
+
+    const actions = document.createElement('div');
+    actions.className = 'actions';
+
+    const upBtn = document.createElement('button');
+    upBtn.className = 'icon-btn';
+    upBtn.title = 'Sposta su';
+    upBtn.textContent = '\u2191';
+    upBtn.disabled = i === 0;
+    upBtn.addEventListener('click', () => { [files[i-1], files[i]] = [files[i], files[i-1]]; renderFiles(); renderPreview(); });
+
+    const downBtn = document.createElement('button');
+    downBtn.className = 'icon-btn';
+    downBtn.title = 'Sposta gi\u00F9';
+    downBtn.textContent = '\u2193';
+    downBtn.disabled = i === files.length - 1;
+    downBtn.addEventListener('click', () => { [files[i+1], files[i]] = [files[i], files[i+1]]; renderFiles(); renderPreview(); });
+
+    const delBtn = document.createElement('button');
+    delBtn.className = 'icon-btn danger';
+    delBtn.title = 'Rimuovi';
+    delBtn.textContent = '\u00D7';
+    delBtn.addEventListener('click', () => { files.splice(i,1); renderFiles(); renderPreview(); });
+
+    const rowBtns = document.createElement('div');
+    rowBtns.style.display = 'flex';
+    rowBtns.style.gap = '3px';
+    rowBtns.appendChild(upBtn);
+    rowBtns.appendChild(downBtn);
+    rowBtns.appendChild(delBtn);
+
+    actions.appendChild(rowBtns);
+
+    row.appendChild(num);
+    row.appendChild(fields);
+    row.appendChild(actions);
+    c.appendChild(row);
+  });
+}
+
+function formatDate(iso){
+  if(!iso) return '';
+  const [y,m,d] = iso.split('-');
+  const months = ['gennaio','febbraio','marzo','aprile','maggio','giugno','luglio','agosto','settembre','ottobre','novembre','dicembre'];
+  return parseInt(d,10) + ' ' + months[parseInt(m,10)-1] + ' ' + y;
+}
+
+function renderPreview(){
+  const tribunale = document.getElementById('tribunale').value || 'Tribunale';
+  const sezione = document.getElementById('sezione').value;
+  const rgNum = document.getElementById('rgNum').value.trim();
+  const rgAnno = document.getElementById('rgAnno').value.trim();
+  const rg = rgNum ? (rgNum + (rgAnno ? '/' + rgAnno : '')) : '';
+  const giudice = document.getElementById('giudice').value;
+  const provvedimento = document.getElementById('provvedimento').value.trim();
+  const ricorrente = document.getElementById('ricorrente').value.trim();
+  const resistente = document.getElementById('resistente').value.trim();
+  const qualifica = document.getElementById('ricorrenteQualifica').value;
+  const avvR = document.getElementById('avvocatoRicorrente').value.trim();
+  const avvRes = document.getElementById('avvocatoResistente').value.trim();
+  const luogo = document.getElementById('luogo').value || 'Palermo';
+  const data = document.getElementById('data').value;
+
+  document.getElementById('pCourt').textContent = tribunale.toUpperCase();
+  document.getElementById('pSezione').textContent = sezione;
+  document.getElementById('pSezione').style.display = sezione ? 'block' : 'none';
+
+  let rgLine = '';
+  if(rg) rgLine += 'R.G. n. ' + rg;
+  if(giudice) rgLine += (rgLine ? ' \u2013 ' : '') + 'Giudice ' + giudice;
+  document.getElementById('pRg').textContent = rgLine;
+  document.getElementById('pRg').style.display = rgLine ? 'block' : 'none';
+
+  const stamp = document.getElementById('pStamp');
+  const timbroOn = document.getElementById('timbroToggle').checked;
+  if(avvR && timbroOn){
+    stamp.style.display = 'block';
+    const text = ('AVV. ' + avvR).toUpperCase();
+    const r = 47;
+    const maxArcDeg = 320;
+    const charWidthFactor = 0.62;
+    let fontSize = 16;
+    for(; fontSize > 9; fontSize--){
+      const angleStepDeg = (fontSize * charWidthFactor / r) * (180 / Math.PI);
+      if(angleStepDeg * (text.length - 1) <= maxArcDeg) break;
+    }
+    const angleStepDeg = (fontSize * charWidthFactor / r) * (180 / Math.PI);
+    const totalSpan = angleStepDeg * (text.length - 1);
+    const startAngle = -totalSpan / 2;
+
+    let chars = '';
+    for(let i = 0; i < text.length; i++){
+      const angle = startAngle + i * angleStepDeg;
+      const rad = angle * Math.PI / 180;
+      const x = 60 + r * Math.sin(rad);
+      const y = 60 - r * Math.cos(rad);
+      chars += '<text x="' + x.toFixed(2) + '" y="' + y.toFixed(2) + '" font-size="' + fontSize +
+        '" text-anchor="middle" transform="rotate(' + angle.toFixed(2) + ' ' + x.toFixed(2) + ' ' + y.toFixed(2) + ')">' +
+        escapeHtml(text[i]) + '</text>';
+    }
+
+    stamp.innerHTML =
+      '<svg viewBox="0 0 120 120">' +
+        '<defs>' +
+          '<filter id="worn" x="-20%" y="-20%" width="140%" height="140%">' +
+            '<feTurbulence type="fractalNoise" baseFrequency="0.045" numOctaves="3" seed="7" result="noise" />' +
+            '<feDisplacementMap in="SourceGraphic" in2="noise" scale="4" xChannelSelector="R" yChannelSelector="G" />' +
+          '</filter>' +
+        '</defs>' +
+        '<g filter="url(#worn)">' +
+          '<circle cx="60" cy="60" r="58" stroke-width="3" />' +
+          '<circle cx="60" cy="60" r="40" stroke-width="2" />' +
+          chars +
+          '<g stroke="var(--maroon-soft)" stroke-width="3.5" fill="none" stroke-linecap="round" stroke-linejoin="round">' +
+            '<circle cx="60" cy="46" r="2" fill="var(--maroon-soft)" stroke="none" />' +
+            '<line x1="60" y1="46" x2="60" y2="86" />' +
+            '<line x1="50" y1="86" x2="70" y2="86" />' +
+            '<line x1="44" y1="55" x2="76" y2="55" />' +
+            '<line x1="44" y1="55" x2="44" y2="68" />' +
+            '<line x1="76" y1="55" x2="76" y2="68" />' +
+            '<path d="M37,68 a7,7 0 0 0 14,0" />' +
+            '<path d="M69,68 a7,7 0 0 0 14,0" />' +
+          '</g>' +
+        '</g>' +
+      '</svg>';
+  } else {
+    stamp.style.display = 'none';
+  }
+
+  let parti = '';
+  if(ricorrente || resistente){
+    let ricorrenteLine = escapeHtml(ricorrente || '\u2026');
+    if(avvR) ricorrenteLine += ', con l\u2019Avv. ' + escapeHtml(avvR);
+    let resistenteLine = escapeHtml(resistente || '\u2026');
+    if(avvRes) resistenteLine += ', con l\u2019Avv. ' + escapeHtml(avvRes);
+    parti = '<strong>' + ricorrenteLine + '</strong>'
+          + '<span class="vs">contro</span>'
+          + '<strong>' + resistenteLine + '</strong>';
+  }
+  document.getElementById('pParti').innerHTML = parti;
+  document.getElementById('pParti').style.display = parti ? 'block' : 'none';
+
+  const avvText = avvR || '\u2026';
+  const parteText = ricorrente ? ricorrente.toUpperCase() : '\u2026';
+  let intro = 'Il sottoscritto Avv. ' + escapeHtml(avvText)
+    + ', in qualit\u00E0 di procuratore ' + qualifica + ' ' + escapeHtml(parteText);
+  if(provvedimento){
+    intro += ', in adempimento a quanto disposto dal Giudice con ' + escapeHtml(provvedimento);
+  }
+  intro += ', deposita i seguenti documenti:';
+  document.getElementById('pIntro').innerHTML = intro;
+
+  const list = document.getElementById('pDocList');
+  list.innerHTML = '';
+  const included = files.filter(f => f.included && f.desc.trim());
+  if(included.length === 0){
+    list.classList.add('empty');
+    const li = document.createElement('li');
+    li.className = 'placeholder';
+    li.textContent = 'Nessun documento elencato \u2014 seleziona una cartella o aggiungi righe manuali.';
+    list.appendChild(li);
+  } else {
+    list.classList.remove('empty');
+    included.forEach(f => {
+      const li = document.createElement('li');
+      li.textContent = f.desc;
+      list.appendChild(li);
+    });
+  }
+
+  document.getElementById('pLuogoData').textContent =
+    luogo + (data ? ', ' + formatDate(data) : '');
+
+  const attestaOn = document.getElementById('attestazioneToggle').checked;
+  const pAttest = document.getElementById('pAttestazione');
+  if(attestaOn){
+    pAttest.style.display = 'block';
+    pAttest.innerHTML = '<span class="lbl">Attestazione di conformit\u00E0</span>'
+      + escapeHtml(document.getElementById('attestazioneText').value);
+  } else {
+    pAttest.style.display = 'none';
+  }
+
+  const firmeContainer = document.getElementById('pFirme');
+  firmeContainer.innerHTML = '';
+  const firmaDiv = document.createElement('div');
+  firmaDiv.className = 'firma';
+  firmaDiv.textContent = avvR ? 'Avv. ' + avvR : '\u2026';
+  firmeContainer.appendChild(firmaDiv);
+}
+
+init();
+</script>
+</body>
+</html>
